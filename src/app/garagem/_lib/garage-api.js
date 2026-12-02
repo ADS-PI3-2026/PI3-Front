@@ -225,12 +225,24 @@ export function summarizeMaintenanceAlertsByDate(
   };
 }
 
-function formatServiceType(serviceType) {
-  const value = typeof serviceType === "string"
-    ? serviceType
-    : serviceType?.name ?? serviceType?.description ?? serviceType?.identifier ?? "";
+function resolveServiceTypeLabel(serviceType, fallbackTitle = "") {
+  const name = typeof serviceType?.name === "string" ? serviceType.name.trim() : "";
+  const legacyTitle = typeof fallbackTitle === "string" ? fallbackTitle.trim() : "";
+  const identifier = typeof serviceType === "string"
+    ? serviceType.trim()
+    : typeof serviceType?.identifier === "string"
+      ? serviceType.identifier.trim()
+      : "";
+  const description = typeof serviceType?.description === "string"
+    ? serviceType.description.trim()
+    : "";
+  const value = name || legacyTitle || identifier || description;
   const label = String(value).trim().replace(/[-_]+/g, " ");
-  return label ? label.charAt(0).toUpperCase() + label.slice(1) : "Manutenção";
+  return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
+}
+
+function formatServiceType(serviceType, fallbackTitle = "") {
+  return resolveServiceTypeLabel(serviceType, fallbackTitle) || "Manutenção";
 }
 
 function isAlertOverdue(alert, currentMileage) {
@@ -469,7 +481,7 @@ export function normalizeMaintenanceDetail(maintenance) {
 
 export function normalizeMaintenanceAlert(alert, currentMileage) {
   const id = Number(alert?.id);
-  const title = typeof alert?.title === "string" ? alert.title.trim() : "";
+  const title = resolveServiceTypeLabel(alert?.service_type, alert?.title);
 
   if (!Number.isInteger(id) || id <= 0 || !title) {
     throw new Error("O serviço retornou uma resposta inesperada ao carregar os alertas de manutenção.");
@@ -495,7 +507,7 @@ export function normalizeMaintenanceAlertDetail(alert) {
   const vehicleId = Number(alert?.vehicle_id);
   const userId = Number(alert?.user_id);
   const serviceTypeId = Number(alert?.service_type_id ?? alert?.service_type?.id);
-  const title = typeof alert?.title === "string" ? alert.title.trim() : "";
+  const title = resolveServiceTypeLabel(alert?.service_type, alert?.title);
   const description = typeof alert?.description === "string" ? alert.description.trim() : "";
   const status = typeof alert?.status === "string" ? alert.status : "";
 
