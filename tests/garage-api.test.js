@@ -318,7 +318,11 @@ test("carrega e normaliza o histórico de manutenções do veículo", async () =
         cost: "320.00",
         service_date: "2026-08-18T00:00:00.000000Z",
         mileage: 12000,
-        service_type: "troca-oleo-filtros",
+        service_type: {
+          id: 4,
+          identifier: "troca-oleo-filtros",
+          name: "Troca de Óleo e Filtros",
+        },
       }], links: {}, meta: { total: 1 } });
     }
 
@@ -343,14 +347,14 @@ test("carrega e normaliza o histórico de manutenções do veículo", async () =
 
   assert.deepEqual(maintenances, [{
     attachment: "",
-    category: "Troca oleo filtros",
+    category: "Troca de Óleo e Filtros",
     date: "18/08/2026",
     description: "",
     id: 21,
     mileage: 12000,
     readonly: true,
     status: "Realizada",
-    title: "Troca oleo filtros",
+    title: "Troca de Óleo e Filtros",
     value: "320.00",
   }]);
 });
@@ -384,7 +388,7 @@ test("carrega alertas pendentes e identifica vencimento por quilometragem", asyn
     description: "Alerta programado para este veículo.",
     id: 31,
     status: "Atrasada",
-    title: "Troca de óleo",
+    title: "Fluidos",
   }]);
 });
 
@@ -440,10 +444,11 @@ test("preserva a paginação do histórico e dos alertas do veículo", async () 
   assert.equal(maintenances.total, 16);
   assert.equal(maintenances.hasMore, false);
   assert.equal(maintenances.items[0].readonly, false);
+  assert.equal(maintenances.items[0].title, "Alinhamento");
   assert.equal(alerts.page, 2);
   assert.equal(alerts.total, 16);
   assert.equal(alerts.hasMore, false);
-  assert.equal(alerts.items[0].title, "Revisão de freios");
+  assert.equal(alerts.items[0].title, "Freios");
 });
 
 test("carrega todas as páginas e os detalhes do histórico para exportação", async () => {
