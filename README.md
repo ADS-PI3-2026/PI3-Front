@@ -1,230 +1,222 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LegadoCar — Frontend
 
-## Cadastro integrado à API
+**Seu carro. Sua história.**
 
-Copie `.env.example` para `.env.local`. A configuração local usa
-`NEXT_PUBLIC_API_URL=http://localhost:8000/api`. Reinicie `npm run dev` depois de
-alterar a URL; em produção, configure essa variável antes do build.
+Interface web do LegadoCar, desenvolvida no Projeto Integrador III para organizar veículos, manutenções, comprovantes, alertas e transferências de histórico. A aplicação utiliza Next.js e React, com integração à [API Laravel do projeto](https://github.com/ADS-PI3-2026/PI3-API).
 
-O cadastro segue as requisições atuais do Postman, nesta ordem:
+A experiência do usuário prioriza dispositivos móveis e adapta a composição das telas para desktop. O painel administrativo foi organizado para uso principal no computador.
 
-| Etapa | Requisição | JSON |
-| --- | --- | --- |
-| Solicitar código | `POST /auth/pre-register` | `name`, `email` |
-| Confirmar e-mail | `POST /auth/validate-email` | `email`, `code` (string de seis dígitos) |
-| Criar conta | `POST /auth/register` | `name`, `email`, `document_type` (`CPF`/`CNPJ`), `document` sem máscara, `password`, `password_confirmation`, `terms_accepted` |
+## Funcionalidades
 
-O reenvio repete `pre-register` com nome e e-mail e respeita o intervalo de dois
-minutos. Fechar e reabrir a confirmação mantém o código solicitado e o tempo de
-espera. A API continua responsável pela validade do código e da confirmação.
+### Aplicativo do usuário
 
-O frontend interpreta o envelope Laravel `{ status, message, data }` e os erros
-de validação em `errors`. Cadastro e confirmação exigem respostas reais de
-sucesso; API ausente, indisponível ou com resposta inválida não simula sucesso.
-Ao receber `201` com o usuário criado e `access_token`, salva a sessão usando o
-mesmo mecanismo do login (`sessionStorage`) e abre `/garagem` imediatamente.
-O cadastro não exibe uma tela intermediária de sucesso nem faz outra requisição
-de login: utiliza o token emitido pela própria API. A navegação usa `replace`
-para não acrescentar o formulário concluído ao histórico. Se o token não vier
-na resposta, informa que a conta foi criada e orienta acessar pelo login.
+- Cadastro de pessoa física ou jurídica, com validação de CPF/CNPJ, confirmação de e-mail e aceite dos documentos legais.
+- Login, renovação de sessão, recuperação de senha e alteração de senha pelo perfil.
+- Garagem com até cinco veículos, consulta à Tabela FIPE e gerenciamento de cor, quilometragem e conversão de placa para o padrão Mercosul.
+- Registro de manutenções com campos definidos pela categoria, valores, datas e quilometragens.
+- Envio de até cinco comprovantes por manutenção, nos formatos JPG, PNG ou PDF, com limite de 10 MB por arquivo.
+- Alertas por data e/ou quilometragem, resumo de gastos e exportação do histórico em PDF.
+- Transferências iniciadas pelo proprietário ou comprador, com confirmação das partes e convite para destinatários ainda não cadastrados.
+- Consulta do perfil, Termos de Uso e Política de Privacidade em modais e exclusão de conta mediante código de confirmação.
+- Rascunhos locais para cadastro de veículos e registros de manutenção, além de avisos de atividades pendentes.
 
-As regras locais de cadastro acompanham `PreRegisterRequest`, `RegisterRequest`
-e `CpfCnpj` da API: nome obrigatório até 255 caracteres (sem exigir sobrenome),
-e-mail obrigatório até 255 caracteres e formato válido, CPF ou CNPJ com dígitos
-verificadores, senha com ao menos oito caracteres, letra, número e símbolo,
-confirmação igual e aceite dos termos. CNPJ aceita letras nas primeiras 12
-posições; normalização, máscara e envio preservam essas letras em maiúsculas.
-As categorias Unicode da senha seguem a regra Laravel, inclusive os separadores
-que ela considera símbolos. O formulário não impõe os antigos limites extras de
-100 caracteres no nome e 72 na senha, ausentes nesses FormRequests.
+No mobile, a navegação flutuante aparece somente em `/garagem` e `/perfil`. As demais rotas utilizam navegação de retorno, mantendo os formulários livres da barra inferior. Os layouts principais de desktop são aplicados a partir de 1200 px.
 
-O formato de e-mail no navegador usa uma verificação simples; o backend usa o
-validador RFC do Laravel. Não são validadores idênticos para todos os formatos
-raros. Duplicidade de e-mail/documento, existência e expiração do código e
-confirmação efetiva dependem da API. As validações do navegador ajudam na UX e
-não substituem as do servidor. Outros módulos ainda não foram auditados aqui.
+### Painel administrativo
 
-Erros por campo aparecem associados ao input, com um aviso geral para corrigir
-os campos destacados. Conexão, timeout, credenciais inválidas, serviço ausente,
-limite de tentativas e falhas internas têm mensagens próprias; erros 500 não
-expõem mensagens de campos nem detalhes internos. No login a senha só precisa
-estar preenchida, conforme `LoginRequest`; as regras de criação não são
-reaplicadas para autenticar uma conta existente.
+O painel reúne totalizadores e abas que alternam o conteúdo no mesmo espaço:
 
-Para o ambiente atual do André, use `docker-compose.resend.yml` conforme o
-README do repositório Docker. Esse complemento envia os e-mails pelo Resend
-configurado no `.env` da API, sem expor credenciais ao frontend. Para testes
-apenas locais, `docker-compose.local.yml` é a alternativa com Mailpit em
-`http://localhost:8025`. Não combine os dois complementos.
+| Aba | Recursos |
+| --- | --- |
+| Administradores | Cadastro, consulta, edição e exclusão de usuários internos. |
+| Usuários | Listagem, filtros e consulta dos cadastros e veículos vinculados. |
+| Veículos | Listagem, filtros e consulta dos dados e vínculos dos veículos. |
+| Tipos de serviço | Gerenciamento do catálogo e dos campos dinâmicos dos formulários de manutenção. |
+| Textos legais | Edição dos Termos de Uso e da Política de Privacidade com Lexical, publicação na API e prévia em modal. |
+| Mediações | Consulta de transferências e conclusão mediada conforme as regras da API. |
+| Auditoria | Consulta de eventos, filtros e comparação dos valores anteriores e posteriores em modal. |
 
-Validação: `npm test`, `npm run lint` e `npm run build`. Os testes automatizados
-isolam a rede para verificar contratos e falhas; a aplicação não usa essas
-respostas de teste em execução. Os mocks dos módulos de garagem serão removidos
-nas próximas integrações.
+O acesso exige uma conta cujo retorno de autenticação contenha o papel `admin`. O login direciona administradores para `/admin` e os demais usuários para `/garagem`. As permissões e a autorização das operações são verificadas pelo backend.
 
-## Login integrado à API
+## Tecnologias
 
-A tela envia `POST /auth/login` com `{ email, password }`. O e-mail é normalizado
-com trim e letras minúsculas; a senha é enviada sem alteração. Antes de enviar,
-o formulário exige e-mail válido e senha preenchida, sem reaplicar regras de
-criação da senha. Durante a requisição, o botão mostra “Entrando...” e fica desabilitado.
+| Tecnologia | Utilização |
+| --- | --- |
+| Next.js 16 e React 19 | App Router, páginas e componentes da interface. |
+| JavaScript e CSS Modules | Implementação das funcionalidades e estilos. |
+| Phosphor Icons | Ícones do aplicativo e do painel. |
+| Lexical | Editor dos documentos legais. |
+| sanitize-html | Sanitização do HTML dos documentos legais. |
+| jsPDF | Geração do histórico veicular em PDF. |
+| Manifest e Service Worker | Recursos de instalação como PWA e cache dos arquivos estáticos previstos. |
+| Node.js Test Runner e ESLint | Testes automatizados e análise estática. |
 
-`loginWithCredentials`, em `src/app/auth-api.js`, exige HTTP 200, envelope
-`status: success` e os dados `access_token`, `token_type: bearer`, `expires_in`
-positivo e `user` com ID e e-mail. Respostas incompletas não iniciam uma sessão.
-Credenciais incorretas (401), campos inválidos (422), limite de tentativas (429),
-falhas internas, timeout e conexão usam as mensagens do tratamento de autenticação.
+## Requisitos
 
-`src/app/auth-session.js` salva token, usuário e validade no `sessionStorage`,
-sem salvar a senha. A validade respeita o menor prazo entre `expires_in` e
-`exp` do JWT; no cadastro, que não retorna `expires_in`, utiliza `exp`.
-A leitura de `exp` só controla a interface: a API continua responsável por
-validar a assinatura e autorizar cada requisição. Sessões demonstrativas,
-corrompidas ou vencidas são descartadas.
+- Node.js 22 e npm, alinhados ao ambiente Docker do projeto.
+- API Laravel configurada e acessível pelo navegador.
+- Banco, migrations, papéis de usuário e demais dependências do backend preparados conforme o README da API.
 
-Após salvar a sessão, `src/app/page.js` limpa a senha e usa `router.replace`
-para abrir `/garagem`. O `SessionProvider` do layout principal compartilha os
-dados já recebidos no login/cadastro, sem consultar `/me` a cada troca de tela.
-Um monitor único verifica a validade a cada 30 segundos e ao voltar à aba.
-`session-api.js` renova o JWT no último minuto de validade, compartilhando uma
-única requisição entre chamadas concorrentes. O identificador local de sessão
-é mantido no refresh e trocado no login/cadastro, para não confundir renovação
-com troca de conta. Respostas de uma sessão encerrada não restauram o acesso.
-Uma resposta 401 com o JWT anterior aguarda uma renovação em andamento e pode
-ser repetida uma vez com o JWT renovado; não há repetição automática de operações por falha de rede.
+Os fluxos de confirmação por e-mail dependem do provedor de envio e do processamento da fila no backend. Para registrar manutenções, o catálogo de tipos de serviço e seus campos devem estar configurados.
 
-O logout chama `POST /auth/logout` e apaga a sessão local. Se houver refresh em
-andamento, aguarda a troca para revogar o token mais recente. Mesmo sem conexão,
-a sessão local é apagada e o login informa que a saída no servidor não pôde ser
-confirmada. Sessões inválidas ou expiradas voltam ao login. Falhas temporárias
-de rede preservam uma sessão que ainda esteja válida, com aviso e opção de tentar
-novamente. A sessão continua restrita ao `sessionStorage` da aba.
+## Execução local
 
-## Recuperação de senha
+Na pasta deste repositório, faça a configuração inicial:
 
-O modal usa as rotas publicadas na main da API:
+```bash
+npm ci
+cp .env.example .env.local
+```
 
-| Etapa | POST | Dados |
-| --- | --- | --- |
-| Solicitar código | `/auth/forgot-password` | `email` |
-| Validar código | `/auth/validate-reset-code` | `email`, `code` |
-| Redefinir | `/auth/reset-password` | `email`, `password`, `password_confirmation` |
+Se já houver um `.env.local`, mantenha as configurações existentes e ajuste somente as variáveis necessárias.
 
-O código de seis dígitos é usado apenas na validação. O backend controla a
-confirmação recente por e-mail, sem retornar um token fictício para o frontend.
-A nova senha segue as mesmas regras de cadastro. O reenvio espera 120 segundos;
-fechar e reabrir o modal mantém o e-mail, o relógio e a etapa de senha quando a
-confirmação ainda vale, sem preservar senhas digitadas. A confirmação expira em
-dez minutos, conforme a API. Erros 422 aparecem nos campos correspondentes e
-erros de serviço/rede não avançam etapas.
+Confira a URL da API em `.env.local`:
 
-## Perfil e exclusão de conta
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+```
 
-`account-api.js` faz as chamadas protegidas usando Bearer. `/me` fornece nome,
-e-mail e documento reais; o nome da saudação da garagem também usa esses dados.
-**A main atual não oferece atualização do perfil:** a tela mostra os dados
-somente para leitura, sem simular que um PATCH foi salvo.
-
-A exclusão usa `POST /otp/request` com `purpose: account_deletion`, depois
-`POST /otp/validate` com `purpose` e `code`. A resposta precisa conter
-`action_token`. Após o usuário digitar DELETAR, `DELETE /me` recebe o token no
-cabeçalho `X-Action-Token`. Não são enviados os campos inventados do protótipo
-anterior. O backend consome essa autorização e faz a remoção/anonimização; uma
-falha na conclusão pede nova confirmação, pois o token pode ter sido consumido.
-Com sucesso, apaga a sessão e volta ao login com o aviso de conta excluída.
-
-## Estado da entrega de 18/10/2026
-
-API atualizada de `eb45e53` para `42feebd`; migrations de OTP e alertas aplicadas
-no banco local sem apagar dados. Frontend (`b8ff82a`) e Docker (`22285ce`) já
-correspondiam às respectivas mains; o trabalho de integração está na branch `feat/integracao-cadastro-email`.
-A publicação se vincula às issues #9, #12 e #13; elas serão encerradas quando
-o pull request correspondente for incorporado à main.
-Alterações prévias de `composer.lock` e `config/cors.php` foram preservadas.
-Nenhuma alteração autoral de código de backend foi necessária.
-
-Testes reais de cadastro, login, `/me`, refresh, logout, recuperação, OTP e
-exclusão foram executados com uma conta fictícia e API temporária usando banco,
-cache e storage separados; os e-mails desse teste foram processados em log.
-Isso valida contratos e gravação real sem exigir exclusão de uma conta do André.
-A entrega de e-mail real pelo Resend deve ser conferida no teste manual.
-
-Pendências dependentes do grupo: endpoint de edição de perfil e conteúdo/endpoint
-oficial de termos e privacidade (a tela legal ainda tem conteúdo provisório).
-Veículos, gastos e manutenções ainda usam mocks, nas tarefas atribuídas a outro
-integrante; as atualizações publicadas do backend já estão disponíveis localmente.
-
-Roteiro para o teste de 19/10: [docs/TESTE-CONTA-2026-10-19.md](docs/TESTE-CONTA-2026-10-19.md).
-
-## Getting Started
-
-First, run the development server:
+Inicie o servidor de desenvolvimento:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse [http://localhost:3000](http://localhost:3000). Alterações nos arquivos da aplicação são refletidas pelo servidor de desenvolvimento.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### Variáveis de ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variável | Configuração |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Obrigatória. URL base da API Laravel, incluindo o prefixo `/api`. |
+| `NEXT_PUBLIC_FIPE_API_URL` | Opcional. URL base do serviço FIPE, compatível com a API v2 utilizada pelo frontend. O padrão é `https://fipe.parallelum.com.br/api/v2`. |
 
-## Learn More
+As variáveis `NEXT_PUBLIC_*` são disponibilizadas ao navegador. Credenciais de banco, chaves do Resend e configurações de armazenamento de comprovantes pertencem ao backend.
 
-To learn more about Next.js, take a look at the following resources:
+Reinicie o servidor de desenvolvimento após alterar essas variáveis. Em produção, configure os valores antes de executar o build, pois são incorporados ao frontend nessa etapa.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+As requisições à API partem do navegador. Ao acessar por outro dispositivo, a URL configurada precisa ser acessível a partir dele; `localhost` aponta para o próprio dispositivo. O backend também deve permitir a origem do frontend na configuração de CORS.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Execução com Docker
 
-## Deploy on Vercel
+Se estiver utilizando o ambiente `PI3-Docker`, com a API já preparada, execute na raiz desse ambiente:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker compose up -d --build frontend
+docker compose logs -f frontend
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O serviço instala as dependências com `npm ci` e inicia o Next.js na porta 3000. A configuração atual do Compose define `NEXT_PUBLIC_API_URL=http://localhost:8000/api` para o frontend.
 
-## Revisão para publicação — 20/10/2026
+O código é montado no container, enquanto `node_modules` e `.next` usam volumes próprios. Escolha entre executar o frontend pelo Docker ou pelo Node local na porta 3000.
 
-As tarefas #9 (confirmação de e-mail), #12 (cadastro) e #13 (login, refresh e
-logout) foram comparadas com a implementação. O teste manual foi concluído pelo
-responsável antes da publicação. A revisão também cobriu recuperação de senha,
-consulta do perfil e exclusão com OTP. Um caso adicional de 401 recebido antes
-do término do refresh foi reproduzido e corrigido com teste de regressão.
+A configuração completa da API, do banco e dos complementos de e-mail está no README do repositório `PI3-Docker`. O complemento local utiliza Mailpit; o complemento Resend utiliza o provedor configurado no backend.
 
-Os ajustes de Docker são apoio somente local para testes e não fazem parte
-da publicação desta integração. O backend também fica fora deste commit. As dependências de edição do perfil
-e conteúdo legal continuam indicadas nas seções anteriores.
+## Rotas principais
 
-## Navegação e requisições
+| Rota | Finalidade |
+| --- | --- |
+| `/` | Login, cadastro e recuperação de senha. |
+| `/garagem` | Veículos da conta, gastos e atividades pendentes. |
+| `/garagem/novo` | Cadastro de veículo. |
+| `/garagem/transferencia` | Solicitação e acompanhamento de transferências. |
+| `/garagem/[id]` | Dados do veículo, histórico de manutenções e alertas. |
+| `/garagem/[id]/manutencao` | Registro de manutenção realizada ou alerta a realizar. |
+| `/garagem/[id]/manutencao/[maintenanceId]` | Detalhes, edição permitida e comprovantes de uma manutenção. |
+| `/garagem/[id]/alerta/[alertId]` | Consulta e gerenciamento de um alerta. |
+| `/garagem/[id]/gerenciar` | Gerenciamento do veículo. |
+| `/garagem/[id]/gerenciar/transferencia` | Transferência iniciada ou confirmada pelo proprietário. |
+| `/perfil` | Dados pessoais, acesso à conta, documentos legais e instalação do aplicativo. |
+| `/admin` | Painel administrativo. |
+| `/admin/tipos-servico/[identifier]` | Gerenciamento de um tipo de serviço e de seus campos. |
 
-A sessão é compartilhada por `SessionProvider`, instalado no layout principal.
-AppShell e AdminShell usam esse estado persistente, sem iniciar uma consulta de
-perfil nem uma tela de carregamento ao navegar com sessão válida. A hidratação
-inicial continua protegida por LoadingScreen, sem ler sessionStorage no servidor.
+As abas do painel podem ser acessadas por `/admin?aba=<identificador>`. Os identificadores disponíveis são `administradores`, `usuarios`, `veiculos`, `servicos`, `textos`, `mediacoes` e `auditoria`.
 
-Ao entrar no Perfil ou voltar o foco à sua aba, `GET /me` busca os dados atuais
-em segundo plano, sem cache HTTP nem bloqueio da tela. Isso permite refletir
-alterações feitas em outro dispositivo sem encerrar a sessão. Na garagem, os
-dados do usuário continuam vindo da sessão, sem essa consulta a cada entrada.
-Login, cadastro e refresh também fornecem os dados; eventos de alteração da
-sessão atualizam as telas. Se a revalidação falhar, o perfil avisa que os dados
-podem estar desatualizados e oferece uma nova tentativa.
-O monitor de validade continua renovando o JWT no último minuto e encerrando
-acesso local quando a sessão vence ou uma requisição recebe 401.
+## Integração e sessão
 
-GETs JSON simultâneos para a mesma URL e sessão compartilham uma requisição.
-Somente a lista da garagem tem cache de resposta configurado (30 segundos).
-Ao voltar à garagem, os dados existentes aparecem imediatamente; se o prazo
-venceu, a lista é atualizada sem apagar os veículos durante a espera. Alterações
-bem-sucedidas invalidam as leituras, e dados de uma autenticação anterior não são
-reutilizados. Respostas inválidas da lista e falhas de rede não ficam em cache.
+- `auth-api.js` concentra autenticação, cadastro, recuperação de senha e tratamento das respostas HTTP.
+- `account-api.js` executa requisições autenticadas com Bearer, compartilha leituras concorrentes e mantém cache em memória nas consultas que o habilitam.
+- `auth-session.js`, `session-api.js` e `session-store.js` controlam armazenamento, validade, renovação e compartilhamento da sessão entre componentes.
+- `garagem/_lib/garage-api.js` concentra os contratos de veículos, manutenções, comprovantes, alertas e transferências.
+- `admin/admin-api.js` e `admin/operations-api.js` atendem às operações administrativas.
+- `legal-api.js` consulta os documentos públicos e gerencia sua leitura e publicação no admin.
 
-Esses ajustes ficam concentrados no frontend, sem mudanças no backend.
+A sessão utiliza `localStorage`, com alternativa em `sessionStorage` quando o primeiro não está disponível e migração das sessões antigas. A senha não é armazenada. O frontend acompanha a validade do JWT e solicita sua renovação; o backend valida o token e autoriza cada operação.
+
+As respostas JSON seguem o envelope `{ status, message, data }`, com erros por campo em `errors`. A aplicação depende das respostas reais dos serviços; os mocks dos testes não são utilizados como substitutos da API durante a execução normal.
+
+Os documentos legais exibidos no cadastro e no perfil são obtidos da API. Seu conteúdo pode ser atualizado pela aba **Textos legais** do admin, sem alterar o código do frontend.
+
+## PWA e rascunhos
+
+A aplicação possui manifest, ícones e Service Worker. A instalação depende dos recursos oferecidos pelo navegador e de um contexto seguro, como HTTPS ou localhost no desenvolvimento.
+
+O cache do Service Worker é limitado aos arquivos estáticos listados em `public/sw.js`. Páginas e respostas da API não são armazenadas por ele para navegação completa sem conexão.
+
+Os rascunhos de veículo e manutenção são mantidos em `localStorage`, vinculados à conta e, no caso da manutenção, ao veículo. Registros de manutenção ou alerta enviados sem conexão podem ficar aguardando sincronização pelo formulário quando a conexão retornar. Isso exige sessão válida e o fluxo aberto; não utiliza sincronização em segundo plano pelo Service Worker.
+
+Arquivos de comprovantes não são incluídos nos rascunhos offline e precisam ser selecionados novamente para envio com conexão.
+
+## Estado atual do perfil
+
+A consulta dos dados pessoais, a alteração de senha e a exclusão de conta estão integradas à API. Nome e documento permanecem somente para leitura.
+
+A alteração de e-mail possui a interface e as validações iniciais, mas ainda não envia códigos, não valida OTP e não grava um novo endereço. A confirmação permanece desabilitada até a integração desse fluxo com o backend. Os detalhes estão em [Perfil e alteração de e-mail](docs/PERFIL-EMAIL-OTP.md).
+
+## Comandos e validação
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev` | Iniciar o servidor de desenvolvimento. |
+| `npm test` | Executar os testes de `tests/*.test.js` com o Node.js Test Runner. |
+| `npm run lint` | Executar o ESLint. |
+| `npm run build` | Gerar o build de produção. |
+| `npm start` | Servir um build de produção já gerado. |
+
+Para validar alterações:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+Os testes cobrem contratos da API, autenticação, sessão, validações, regras da garagem, rascunhos, documentos legais e operações administrativas. Utilizam respostas controladas e não exigem um backend ativo.
+
+Os roteiros que utilizam a API e o banco local ficam separados em [tests/integration](tests/integration/README.md). Eles não são executados por `npm test` e possuem preparação e limpeza próprias dos dados de teste.
+
+### Produção
+
+Com as variáveis de ambiente de produção configuradas:
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+A API, o envio de e-mails e o armazenamento de comprovantes são serviços configurados separadamente no backend.
+
+## Estrutura do repositório
+
+```text
+src/app/
+├── admin/                 # Painel, clientes da API e componentes administrativos
+├── components/            # Componentes compartilhados e provedores
+├── garagem/               # Veículos, manutenções, alertas e transferências
+│   ├── _components/       # Formulários e elementos dos fluxos da garagem
+│   └── _lib/              # API, validações, rascunhos, gastos e PDF
+├── lib/                   # Validações e utilitários compartilhados
+├── perfil/                # Perfil e operações de acesso à conta
+├── *-api.js               # Clientes HTTP compartilhados
+├── auth-session.js        # Persistência e leitura da sessão
+├── session-store.js       # Estado compartilhado da sessão
+├── layout.js              # Layout principal e provedores
+├── manifest.js            # Manifest da PWA
+└── page.js                # Acesso, cadastro e recuperação de senha
+
+public/                    # Logos, ícones, fontes e Service Worker
+tests/                     # Testes automatizados e roteiros de integração
+docs/                      # Documentação complementar
+scripts/                   # Utilitários de apoio
+```
